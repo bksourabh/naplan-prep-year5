@@ -1,0 +1,179 @@
+/* 2D question figures (js/figures2d.js). Every colour comes from the tokens in theme.css. */
+
+.fig {
+  /* Aliases that keep their lightness in both colour schemes. */
+  --fig-on-fill: var(--card);  /* near-white: text on saturated fills */
+  --fig-deep: var(--ink);      /* near-black: text on yellow, spinner pointer */
+  --fig-grey: color-mix(in srgb, var(--ink-soft) 65%, var(--card));
+
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  text-align: center;
+}
+
+@media (prefers-color-scheme: dark) {
+  .fig {
+    --fig-on-fill: var(--ink);
+    --fig-deep: var(--card);
+  }
+}
+
+.fig .fig-svg {
+  display: block;
+  width: 100%;
+  max-width: var(--fig-max, 360px);
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+  font-family: var(--font);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Titles, captions and the pictograph key (HTML around the SVG) */
+
+.fig .fig-title {
+  margin: 0 auto 8px;
+  max-width: var(--fig-max, 360px);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.fig .fig-caption {
+  margin: 8px auto 0;
+  max-width: 34em;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.fig .fig-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.fig .fig-key-word { font-weight: 700; color: var(--ink-soft); }
+.fig .fig-key-symbol { font-size: 1.15rem; line-height: 1; }
+
+.fig.fig-compact .fig-title { margin-bottom: 4px; font-size: 0.78rem; }
+.fig.fig-compact .fig-key { margin-top: 6px; padding: 3px 9px; font-size: 0.7rem; }
+
+/* SVG text */
+
+.fig .fig-svg text { font-family: var(--font); }
+.fig .fig-t { fill: var(--ink); }
+.fig .fig-t-soft { fill: var(--ink-soft); }
+.fig .fig-t-accent { fill: var(--accent); }
+.fig .fig-t-on { fill: var(--fig-on-fill); }
+.fig .fig-t-deep { fill: var(--fig-deep); }
+.fig .fig-t-on-accent { fill: var(--card); }
+.fig .fig-svg text.fig-emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font);
+  fill: var(--ink);
+}
+/* A card-coloured outline keeps labels readable where they cross lines. */
+.fig .fig-halo {
+  paint-order: stroke fill;
+  stroke: var(--card);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* SVG strokes and fills */
+
+.fig .fig-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fig .fig-soft { stroke: var(--ink-soft); }
+.fig .fig-accent { stroke: var(--accent); }
+.fig .fig-faint { stroke-opacity: 0.7; }
+.fig .fig-cellline { stroke: var(--ink-soft); stroke-opacity: 0.55; stroke-linecap: butt; }
+.fig .fig-unit { stroke: var(--ink); stroke-opacity: 0.35; }
+.fig .fig-gridline { stroke: var(--ink-soft); stroke-opacity: 0.32; }
+.fig .fig-mirror {
+  fill: none;
+  stroke: var(--p3);
+  stroke-linecap: round;
+  stroke-dasharray: 7 5;
+}
+
+.fig .fig-shape {
+  fill: var(--accent);
+  fill-opacity: 0.2;
+  stroke: var(--ink);
+  stroke-linejoin: round;
+}
+.fig .fig-tint { fill: var(--accent); fill-opacity: 0.18; stroke: none; }
+.fig .fig-wedge { fill: var(--accent); fill-opacity: 0.22; stroke: none; }
+.fig .fig-protractor { fill: var(--p4); fill-opacity: 0.16; stroke: var(--ink-soft); stroke-width: 1; }
+.fig .fig-badge { fill: var(--p1); }
+.fig .fig-fill-ink { fill: var(--ink); }
+.fig .fig-fill-accent { fill: var(--accent); }
+.fig .fig-fill-card { fill: var(--card); }
+.fig .fig-fill-on { fill: var(--fig-on-fill); }
+
+.fig .fig-clock-face { fill: var(--card); stroke: var(--accent); }
+.fig .fig-bar { fill: var(--accent); fill-opacity: 0.88; }
+.fig .fig-dot { fill: var(--card); stroke: var(--accent); }
+.fig .fig-part { fill: var(--card); stroke: var(--ink); stroke-linejoin: round; }
+.fig .fig-part-on { fill: color-mix(in srgb, var(--accent) 75%, var(--card)); }
+.fig .fig-sector { stroke: var(--fig-on-fill); stroke-linejoin: round; }
+.fig .fig-pointer { fill: var(--fig-deep); stroke: var(--fig-on-fill); stroke-linejoin: round; }
+.fig .fig-poly { fill-opacity: 0.4; stroke-linejoin: round; }
+
+/* Table */
+
+.fig.fig-table { max-width: var(--fig-max, 520px); }
+.fig .fig-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--card);
+}
+.fig table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: clamp(0.74rem, 3.5vw, 0.86rem);
+  line-height: 1.25;
+  color: var(--ink);
+}
+.fig th,
+.fig td {
+  padding: 9px 6px;
+  text-align: center;
+  vertical-align: middle;
+  font-weight: 500;
+  overflow-wrap: break-word;
+}
+.fig thead th {
+  background: var(--accent);
+  color: var(--card);
+  font-weight: 700;
+}
+.fig thead th:first-child { border-top-left-radius: 11px; }
+.fig thead th:last-child { border-top-right-radius: 11px; }
+.fig tbody th { font-weight: 700; }
+.fig tbody tr:nth-child(even) { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.fig.fig-compact table { font-size: 0.72rem; }
+.fig.fig-compact th,
+.fig.fig-compact td { padding: 5px 3px; overflow-wrap: anywhere; }

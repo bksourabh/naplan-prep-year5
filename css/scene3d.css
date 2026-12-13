@@ -1,0 +1,348 @@
+/* 3D figures: static SVG pictures (.fig3d) and the interactive explorer (.x3d). */
+
+/* Model colours, derived from the theme palette so they follow it (the app's indigo solid and blue cubes). */
+.fig3d,
+.x3d {
+  --s3d-face: color-mix(in srgb, var(--p0, #6366f1) 76%, white);
+  --s3d-ghost: color-mix(in srgb, var(--p0, #6366f1) 56%, white);
+  --s3d-edge: color-mix(in srgb, var(--p0, #6366f1) 42%, #0d0630);
+  --s3d-edge-ghost: var(--s3d-edge);
+  --s3d-badge: color-mix(in srgb, var(--p0, #6366f1) 42%, #0d0630);
+  --s3d-cube: color-mix(in srgb, var(--p5, #3b82f6) 80%, white);
+  --s3d-cube-line: color-mix(in srgb, var(--p5, #3b82f6) 45%, #0b1030);
+  --s3d-overlap: var(--p8, #ef4444);
+  --s3d-shade: #14123f;
+}
+
+@media (prefers-color-scheme: dark) {
+  .fig3d,
+  .x3d {
+    /* Edges drawn over see-through faces need to stand out from the dark panel. */
+    --s3d-edge-ghost: color-mix(in srgb, var(--p0, #6366f1) 45%, white);
+  }
+}
+
+/* ---------- Static pictures ---------- */
+
+.fig3d {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.fig3d--compact {
+  max-width: 176px;
+}
+
+.fig3d svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.fig3d-edge {
+  fill: none;
+  stroke: var(--s3d-edge);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fig3d-edge--hidden {
+  opacity: 0.42;
+}
+
+.fig3d-cubes polygon {
+  stroke: var(--s3d-cube-line);
+  stroke-linejoin: round;
+}
+
+.fig3d-net polygon {
+  fill: color-mix(in srgb, var(--accent, #4f46e5) 20%, transparent);
+  stroke: var(--ink, #1b1d3a);
+  stroke-linejoin: round;
+}
+
+.fig3d-label rect {
+  fill: #fff;
+  stroke: var(--s3d-badge);
+}
+
+.fig3d-label text {
+  fill: var(--s3d-badge);
+  font-family: var(--font, system-ui, sans-serif);
+  font-weight: 700;
+}
+
+/* ---------- Explorer ---------- */
+
+.x3d {
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--card-raised, #f3f4fa);
+  color: var(--ink, #1b1d3a);
+  font-family: var(--font, system-ui, sans-serif);
+  text-align: left;
+}
+
+.x3d-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.x3d-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.x3d-hint {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-soft, #6b6f8d);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.x3d-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.x3d-hint .x3d-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.x3d-icon--accent { color: var(--accent, #4f46e5); }
+.x3d-icon--soft { color: var(--ink-soft, #6b6f8d); stroke-dasharray: 3 3; }
+.x3d-icon--correct { color: var(--correct, #16a34a); }
+.x3d-icon--wrong { color: var(--wrong, #e11d48); }
+
+.x3d-stage {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(circle at center,
+    color-mix(in srgb, var(--accent-1, #4f46e5) 14%, transparent) 10px,
+    color-mix(in srgb, var(--accent-1, #4f46e5) 5%, transparent) 220px);
+}
+
+@media (min-width: 720px) and (min-height: 760px) {
+  .x3d-stage { height: 340px; }
+}
+
+.x3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.x3d-canvas.is-dragging { cursor: grabbing; }
+
+.x3d-canvas:focus-visible {
+  outline: 2px solid var(--accent, #4f46e5);
+  outline-offset: -2px;
+}
+
+.x3d-controls {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.x3d-chips {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.x3d-chip {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft, rgba(79, 70, 229, 0.13));
+  color: var(--accent, #4f46e5);
+  font: 700 13px/1 var(--font, system-ui, sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s, color 0.15s, transform 0.1s;
+}
+
+.x3d-chip .x3d-icon { width: 15px; height: 15px; }
+.x3d-chip:active { transform: scale(0.96); }
+
+.x3d-chip[aria-pressed="true"] {
+  background: linear-gradient(135deg, var(--accent-1, #4f46e5), var(--accent-2, #9333ea));
+  color: #fff;
+}
+
+.x3d-chip:focus-visible,
+.x3d-fold-button:focus-visible {
+  outline: 2px solid var(--accent, #4f46e5);
+  outline-offset: 2px;
+}
+
+@container (max-width: 330px) {
+  .x3d-chips { gap: 4px; }
+  .x3d-chip { padding: 0 2px; font-size: 11.5px; }
+}
+
+@container (max-width: 262px) {
+  .x3d-chip { font-size: 10.5px; letter-spacing: -0.01em; }
+  .x3d-hint .x3d-icon { display: none; }
+}
+
+.x3d-details {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.x3d-details:empty { display: none; }
+
+.x3d-legend {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.x3d-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.x3d-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.x3d-dot--ring { box-shadow: 0 0 0 1.5px #fff; }
+
+.x3d-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.x3d-count { font-weight: 700; }
+
+.x3d-total {
+  margin: 0;
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline, #e3e5f0);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.x3d-caption {
+  margin: 0;
+  color: var(--ink-soft, #6b6f8d);
+  font-size: 13px;
+  line-height: 1.38;
+}
+
+/* Nets: Fold button + slider, then what the net makes. */
+
+.x3d-fold {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.x3d-fold-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 96px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent-1, #4f46e5), var(--accent-2, #9333ea));
+  color: #fff;
+  font: 700 13px/1 var(--font, system-ui, sans-serif);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.x3d-fold-button:active { transform: scale(0.97); }
+.x3d-fold-icon { display: inline-flex; }
+.x3d-fold-button .x3d-icon { width: 15px; height: 15px; }
+
+.x3d-slider {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--accent-1, #4f46e5);
+  cursor: pointer;
+}
+
+.x3d-outcome {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.x3d-outcome .x3d-icon { margin-top: 0; }
+
+/* No WebGL: a flat picture instead. */
+
+.x3d--fallback .x3d-stage {
+  display: grid;
+  place-items: center;
+  height: auto;
+  padding: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .x3d-chip { transition: none; }
+}

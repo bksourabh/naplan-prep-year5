@@ -1,0 +1,68 @@
+/* Design tokens shared by every screen, figure and 3D view. */
+:root {
+  color-scheme: light dark;
+
+  --bg: #f4f5fb;
+  --card: #ffffff;
+  --card-raised: #f3f4fa;
+  --ink: #1b1d3a;
+  --ink-soft: #6b6f8d;
+  --hairline: #e3e5f0;
+  --correct: #16a34a;
+  --wrong: #e11d48;
+  --warn: #f59e0b;
+  --gold: #fbbf24;
+  --correct-soft: rgba(22, 163, 74, 0.12);
+  --wrong-soft: rgba(225, 29, 72, 0.1);
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --shadow: 0 6px 22px rgba(27, 29, 58, 0.07);
+  --shadow-lift: 0 10px 28px rgba(27, 29, 58, 0.13);
+
+  /* Subject accent. --accent is readable as text on a card; --accent-1/2 are the gradient ends. */
+  --accent: #4f46e5;
+  --accent-1: #4f46e5;
+  --accent-2: #9333ea;
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+
+  --brand: linear-gradient(135deg, #4f46e5, #9333ea 55%, #ec4899);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  /* Categorical palette for faces, layers and chart series. */
+  --p0: #6366f1; --p1: #f97316; --p2: #14b8a6; --p3: #ec4899; --p4: #facc15;
+  --p5: #3b82f6; --p6: #22c55e; --p7: #a855f7; --p8: #ef4444; --p9: #06b6d4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e0f1a;
+    --card: #1a1c2b;
+    --card-raised: #25283a;
+    --ink: #f2f3ff;
+    --ink-soft: #a3a7c4;
+    --hairline: #2e3147;
+    --correct: #4ade80;
+    --wrong: #fb7185;
+    --warn: #fbbf24;
+    --correct-soft: rgba(74, 222, 128, 0.14);
+    --wrong-soft: rgba(251, 113, 133, 0.14);
+    --warn-soft: rgba(251, 191, 36, 0.16);
+    --shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+    --shadow-lift: 0 10px 28px rgba(0, 0, 0, 0.5);
+    --accent: #a5b4fc;
+  }
+}
+
+/* Subject themes: set data-subject on any container. */
+[data-subject="numeracy"] { --accent: #3b5bdb; --accent-1: #3b82f6; --accent-2: #6366f1; }
+[data-subject="reading"]  { --accent: #e8590c; --accent-1: #fb923c; --accent-2: #f43f5e; }
+[data-subject="language"] { --accent: #0f9488; --accent-1: #14b8a6; --accent-2: #16a34a; }
+[data-subject="writing"]  { --accent: #9333ea; --accent-1: #a855f7; --accent-2: #ec4899; }
+
+@media (prefers-color-scheme: dark) {
+  [data-subject="numeracy"] { --accent: #8fb4ff; }
+  [data-subject="reading"]  { --accent: #ffa877; }
+  [data-subject="language"] { --accent: #5eead4; }
+  [data-subject="writing"]  { --accent: #d8b4fe; }
+}

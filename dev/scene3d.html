@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scene3d test page</title>
+<link rel="stylesheet" href="../css/theme.css">
+<link rel="stylesheet" href="../css/scene3d.css">
+<style>
+  /* Test-page chrome only. Serve the project root: python3 -m http.server 8732
+     Gallery:  /dev/scene3d.html            (?dark=1 forces the dark variables, ?only=demo,numeracy-05 filters,
+               ?frame=320 shows the page in a 320px-wide iframe)
+     Explorer: /dev/scene3d.html?explore=numeracy-03-q08&mode=edges
+               ?explore=<questionId>&opt=<0-3>&mode=<mode|all>&fold=<0..1|all>&animate=0&nowebgl=1&static=1&drag=<dx,dy>&dispose=1 */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--font); }
+  h1 { margin: 4px 0 2px; font-size: 18px; }
+  h2 { margin: 22px 0 8px; font-size: 15px; }
+  p.note { margin: 0 0 10px; color: var(--ink-soft); font-size: 12px; }
+  .dev-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 450px), 1fr)); gap: 12px; }
+  .dev-card { min-width: 0; padding: 12px; border-radius: var(--radius-sm); background: var(--card); box-shadow: var(--shadow); }
+  .dev-card h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .dev-card h3 a { color: var(--accent); }
+  .dev-pair { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+  .dev-pair > .fig3d { flex: 1 1 250px; margin: 0; }
+  .dev-pair > .fig3d--compact { flex: 0 1 150px; }
+  .dev-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dev-option { min-width: 0; padding: 8px; border: 1.5px solid var(--hairline); border-radius: var(--radius-sm); background: var(--card); }
+  .dev-option span { display: block; margin-bottom: 4px; color: var(--ink-soft); font-size: 11px; font-weight: 700; }
+  .dev-panel { width: 100%; max-width: 460px; margin: 0 auto; align-self: start; padding: 14px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+  .dev-panel > h3 { margin: 0 0 10px; font-size: 13px; color: var(--accent); }
+  .dev-error { color: var(--wrong); font-weight: 700; }
+</style>
+</head>
+<body data-subject="numeracy">
+<h1>scene3d test page</h1>
+<p class="note" id="status">Loading content…</p>
+<main id="main"></main>
+
+<script type="module">
+import { TYPES_3D, renderStatic3D, mountExplorer, modesFor } from '../js/scene3d.js';
+
+const params = new URLSearchParams(location.search);
+const main = document.getElementById('main');
+const status = document.getElementById('status');
+
+// ?dark=1 – copy every rule inside `@media (prefers-color-scheme: dark)` out of its media query.
+if (params.get('dark') === '1') {
+  const forced = [];
+  for (const sheet of document.styleSheets) {
+    let rules;
+    try { rules = sheet.cssRules; } catch { continue; }
+    for (const rule of rules) {
+      if (rule instanceof CSSMediaRule && /prefers-color-scheme:\s*dark/.test(rule.conditionText)) {
+        for (const inner of rule.cssRules) forced.push(inner.cssText);
+      }
+    }
+  }
+  const style = document.createElement('style');
+  style.textContent = `:root { color-scheme: dark; }\n${forced.join('\n')}`;
+  document.head.append(style);
+}
+
+// Shapes the content does not use yet, so every kind of figure can be checked.
+const DEMOS = [
+  ['demo-cube', { type: 'solid', shape: 'cube', focus: 'faces' }],
+  ['demo-cuboid-labels', { type: 'solid', shape: 'cuboid', dims: [4, 2, 3], labels: ['4 cm', '2 cm', '3 cm'], focus: 'edges' }],
+  ['demo-cuboid-one-label', { type: 'solid', shape: 'cuboid', dims: [2, 5, 2], labels: [null, '10 cm', null] }],
+  ['demo-sphere', { type: 'solid', shape: 'sphere', focus: 'faces' }],
+  ['demo-cylinder', { type: 'solid', shape: 'cylinder', focus: 'faces' }],
+  ['demo-cone', { type: 'solid', shape: 'cone', focus: 'vertices' }],
+  ['demo-pentagonalPrism', { type: 'solid', shape: 'pentagonalPrism' }],
+  ['demo-octagonalPrism', { type: 'solid', shape: 'octagonalPrism', focus: 'vertices' }],
+  ['demo-triangularPyramid', { type: 'solid', shape: 'triangularPyramid', focus: 'faces' }],
+  ['demo-squarePyramid', { type: 'solid', shape: 'squarePyramid', focus: 'edges' }],
+  ['demo-hexagonalPyramid', { type: 'solid', shape: 'hexagonalPyramid' }],
+  ['demo-block-big', { type: 'solid', shape: 'cuboid', dims: [10, 10, 10], unitCubes: true, focus: 'layers' }],
+  ['demo-cubes-5x5', { type: 'cubes', heights: [[5, 4, 3, 2, 1], [4, 3, 2, 1, 0], [3, 2, 1, 0, 0], [2, 1, 0, 0, 0], [1, 0, 0, 0, 0]], focus: 'layers' }],
+  ['demo-net-triangularPyramid', { type: 'net', shape: 'triangularPyramid' }],
+  ['demo-net-openBox', { type: 'net', shape: 'cube', cells: [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]], folds: true }],
+].map(([id, figure]) => ({ id, figure }));
+
+// Show script errors on the page, so a headless screenshot reveals them.
+const report = (message) => { status.className = 'note dev-error'; status.textContent = `Error: ${message}`; };
+window.addEventListener('error', (event) => report(event.message));
+window.addEventListener('unhandledrejection', (event) => report(event.reason?.message ?? event.reason));
+
+const is3D = (figure) => !!figure && TYPES_3D.has(figure.type);
+
+async function loadQuestions() {
+  const files = Array.from({ length: 10 }, (_, i) => `../content/numeracy/numeracy-${String(i + 1).padStart(2, '0')}.json`);
+  const tests = await Promise.all(files.map(async (url) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: ${response.status}`);
+    return response.json();
+  }));
+  return tests.flatMap((test) => test.questions ?? []).filter((q) =>
+    is3D(q.figure) || is3D(q.explainFigure) || (q.optionFigures ?? []).some(is3D));
+}
+
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(Boolean));
+  return node;
+};
+
+const picture = (figure, compact) => renderStatic3D(figure, { compact }) ?? el('span', { className: 'dev-error', textContent: 'null' });
+
+function exploreLink(id, extra = '') {
+  const dark = params.get('dark') === '1' ? '&dark=1' : '';
+  return el('a', { href: `?explore=${encodeURIComponent(id)}${extra}${dark}`, textContent: 'explore' });
+}
+
+function card(id, key, figure, extra = '') {
+  return el('div', { className: 'dev-card' },
+    el('h3', {}, `${id} · ${key} · ${figure.type}${figure.shape ? ` ${figure.shape}` : ''} `, exploreLink(id, extra)),
+    el('div', { className: 'dev-pair' }, picture(figure, false), picture(figure, true)));
+}
+
+function gallery(questions) {
+  // ?only=numeracy-05,demo-c – show only the cards whose id contains one of these.
+  const only = (params.get('only') ?? '').split(',').filter(Boolean);
+  const wanted = (id) => only.length === 0 || only.some((part) => id.includes(part));
+  let count = 0;
+  const grid = el('div', { className: 'dev-grid' });
+  for (const q of questions.filter((question) => wanted(question.id))) {
+    for (const key of ['figure', 'explainFigure']) {
+      if (is3D(q[key])) { grid.append(card(q.id, key, q[key])); count++; }
+    }
+    const options = q.optionFigures ?? [];
+    if (options.some(is3D)) {
+      // Picture options the way a question shows them: a 2 × 2 grid of small pictures.
+      grid.append(el('div', { className: 'dev-card' },
+        el('h3', {}, `${q.id} · optionFigures (compact) `),
+        el('div', { className: 'dev-options' }, ...options.map((figure, i) => el('div', { className: 'dev-option' },
+          el('span', {}, `${'ABCD'[i]}${i === q.answer ? ' ✓' : ''} `, is3D(figure) ? exploreLink(q.id, `&opt=${i}`) : null),
+          is3D(figure) ? picture(figure, true) : null)))));
+      options.forEach((figure, i) => {
+        if (is3D(figure)) { grid.append(card(q.id, `option ${'ABCD'[i]}`, figure, `&opt=${i}`)); count++; }
+      });
+    }
+  }
+  const demos = el('div', { className: 'dev-grid' }, ...DEMOS.filter((demo) => wanted(demo.id)).map(({ id, figure }) => card(id, 'demo', figure)));
+  main.append(el('h2', { textContent: `Content figures (${count})` }), grid,
+    el('h2', { textContent: 'Demo figures (not in the content)' }), demos);
+  status.textContent = `${count} figures from numeracy-01 … numeracy-10, plus ${DEMOS.length} demos. Each card shows the normal and the compact picture.`;
+}
+
+function explore(questions) {
+  const id = params.get('explore');
+  const opt = params.has('opt') ? Number(params.get('opt')) : null;
+  let figure = DEMOS.find((demo) => demo.id === id)?.figure ?? null;
+  let which = 'demo';
+  if (!figure) {
+    const q = questions.find((question) => question.id === id);
+    if (q) {
+      const options = q.optionFigures ?? [];
+      if (opt !== null && is3D(options[opt])) { figure = options[opt]; which = `option ${'ABCD'[opt]}`; }
+      else if (options.some(is3D)) { const i = is3D(options[q.answer]) ? q.answer : options.findIndex(is3D); figure = options[i]; which = `option ${'ABCD'[i]}`; }
+      else if (is3D(q.explainFigure)) { figure = q.explainFigure; which = 'explainFigure'; }
+      else if (is3D(q.figure)) { figure = q.figure; which = 'figure'; }
+    }
+  }
+  if (!figure) {
+    status.className = 'note dev-error';
+    status.textContent = `No 3D figure found for "${id}".`;
+    return;
+  }
+  if (params.get('nowebgl') === '1') {
+    // Pretend WebGL is missing, to check the fallback.
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function getContext(type, ...rest) {
+      return /webgl/.test(type) ? null : original.call(this, type, ...rest);
+    };
+  }
+  const base = {};
+  if (params.get('animate') === '0') base.animate = false;
+  // mode=all / fold=all – one explorer per mode (or per fold amount) side by side.
+  let variants = [{ ...base }];
+  if (params.get('mode') === 'all') variants = modesFor(figure).map((mode) => ({ ...base, mode }));
+  else if (params.has('mode')) variants = [{ ...base, mode: params.get('mode') }];
+  if (params.get('fold') === 'all') variants = [0, 0.5, 0.9, 1].map((fold) => ({ ...base, fold }));
+  else if (params.has('fold')) variants = variants.map((opts) => ({ ...opts, fold: Number(params.get('fold')) }));
+  if (variants.length === 0) variants = [{ ...base }];
+  const grid = el('div', { className: variants.length > 1 ? 'dev-grid' : '' });
+  main.append(grid);
+  window.explorers = variants.map((opts) => {
+    const host = el('div');
+    grid.append(el('div', { className: 'dev-panel' }, el('h3', { textContent: 'See it in 3D' }), host));
+    return mountExplorer(host, figure, opts);
+  });
+  window.explorer = window.explorers[0];
+  // drag=dx,dy – after the intro, drag every canvas by this many px (synthetic pointer events), to check the turntable.
+  if (params.has('drag')) {
+    const [dx, dy] = params.get('drag').split(',').map(Number);
+    setTimeout(() => {
+      for (const canvas of document.querySelectorAll('.x3d-canvas')) {
+        const box = canvas.getBoundingClientRect();
+        const at = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, bubbles: true, clientX: box.left + box.width / 2 + x, clientY: box.top + box.height / 2 + y }));
+        at('pointerdown', 0, 0);
+        for (let i = 1; i <= 10; i++) at('pointermove', (dx * i) / 10, ((dy || 0) * i) / 10);
+        setTimeout(() => at('pointerup', dx, dy || 0), 200);
+      }
+    }, 3600);
+  }
+  // dispose=1 – tear everything down again after the intro and report what is left behind.
+  if (params.get('dispose') === '1') {
+    setTimeout(() => {
+      window.explorers.forEach((explorer) => { explorer.dispose(); explorer.dispose(); });
+      const left = grid.querySelectorAll('.x3d, canvas').length;
+      grid.append(el('p', { className: 'note', id: 'disposed', textContent: `disposed ${window.explorers.length} explorer(s); elements left behind: ${left}` }));
+    }, 3600);
+  }
+  status.textContent = `${id} · ${which} · ${JSON.stringify(figure)} · modes: ${modesFor(figure).join(', ') || '(fold slider)'}`;
+  if (params.get('static') === '1') {
+    main.append(el('h2', { textContent: 'Static picture' }), el('div', { className: 'dev-panel' }, picture(figure, false)));
+  }
+}
+
+try {
+  if (params.has('frame')) {
+    // ?frame=320 – show this page inside an iframe of that width (headless Chrome cannot make a window narrower than 500px).
+    const inner = new URLSearchParams(params);
+    inner.delete('frame');
+    const width = Math.max(200, Number(params.get('frame')) || 320);
+    document.body.replaceChildren(el('iframe', { src: `?${inner}`, title: 'narrow preview',
+      style: `display:block;width:${width}px;height:calc(100vh - 24px);border:1px dashed var(--hairline);background:var(--bg)` }));
+  } else {
+    const questions = await loadQuestions();
+    if (params.has('explore')) explore(questions); else gallery(questions);
+  }
+} catch (error) {
+  status.className = 'note dev-error';
+  status.textContent = `Failed: ${error.message}`;
+  console.error(error);
+}
+document.documentElement.dataset.ready = '1';
+</script>
+</body>
+</html>

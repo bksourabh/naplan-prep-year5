@@ -1,0 +1,6 @@
+{
+  "name": "naplan-prep-web",
+  "private": true,
+  "type": "module",
+  "description": "Marks the site scripts as ES modules for Node-based checks. The site itself has no build step and no dependencies."
+}

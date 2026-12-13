@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D figures – regression gallery</title>
+<link rel="stylesheet" href="../css/theme.css">
+<link rel="stylesheet" href="../css/figures.css">
+<style>
+  /* Dev-only page chrome. Serve this site's folder: python3 -m http.server 8000, then /dev/figures.html
+     Query: ?dark=1  ?type=grid,clock  ?subject=reading  ?only=real|extra  ?variant=normal|explain|compact  ?id=numeracy-01  ?frame=320 (phone-width iframe) */
+  body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: var(--font); }
+  h1 { font-size: 1.1rem; margin: 0 0 4px; }
+  h2 { font-size: 1rem; margin: 22px 0 8px; padding-top: 8px; border-top: 2px solid var(--hairline); }
+  p.note { margin: 0 0 8px; font-size: 0.8rem; color: var(--ink-soft); }
+  .item { margin: 0 0 12px; }
+  .item > .id { font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); margin: 0 0 4px; word-break: break-all; }
+  .variants { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) 174px; gap: 10px; align-items: start; }
+  .variants.single { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+  .variant { min-width: 0; background: var(--card); border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: 14px; }
+  .variant.compact { padding: 8px; width: 150px; box-sizing: content-box; border: 2px solid var(--hairline); box-shadow: none; }
+  .variant > .tag { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 6px; }
+  .variant.explain { background: var(--card-raised); }
+  #errors { white-space: pre-wrap; color: var(--wrong); font-weight: 700; font-size: 0.8rem; margin: 0 0 8px; }
+  #errors:empty { display: none; }
+  @media (max-width: 700px) {
+    .variants { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<h1>2D figures – regression gallery</h1>
+<p class="note" id="summary">Loading…</p>
+<pre id="errors"></pre>
+<main id="gallery" data-subject="numeracy"></main>
+
+<script>
+  // Any script error ends up in the page, so a headless screenshot or --dump-dom shows it.
+  const errorBox = document.getElementById('errors');
+  const report = (message) => { errorBox.textContent += `${message}\n`; };
+  window.onerror = (message, source, lineNo, column) => { report(`ERROR ${message} (${source}:${lineNo}:${column})`); };
+  window.addEventListener('unhandledrejection', (event) => report(`REJECTION ${event.reason && (event.reason.stack || event.reason)}`));
+  const warn = console.warn.bind(console);
+  console.warn = (...args) => { report(`WARN ${args.map((a) => (a instanceof Error ? a.stack : typeof a === 'object' ? JSON.stringify(a) : a)).join(' ')}`); warn(...args); };
+</script>
+<script type="module">
+  import { render2D, TYPES_2D } from '../js/figures2d.js';
+
+  const query = new URLSearchParams(location.search);
+  const gallery = document.getElementById('gallery');
+
+  // ?frame=320 shows this page inside a 320px-wide iframe: a true phone-width viewport even where the
+  // browser window cannot get that narrow (headless Chrome will not lay out below about 500px).
+  if (query.get('frame')) {
+    const inner = new URLSearchParams(query);
+    inner.delete('frame');
+    const frame = document.createElement('iframe');
+    frame.src = `${location.pathname}?${inner}`;
+    frame.style.cssText = `display:block;width:${parseInt(query.get('frame'), 10) || 320}px;height:${parseInt(query.get('frameHeight'), 10) || 3000}px;border:1px dashed var(--ink-soft)`;
+    gallery.replaceWith(frame);
+    // Mirror the framed page's summary and errors out here, where --dump-dom can see them.
+    await new Promise((resolve) => {
+      const timer = setInterval(() => {
+        const inner = frame.contentDocument;
+        if (!inner || !inner.body || inner.body.dataset.ready !== '1') return;
+        clearInterval(timer);
+        document.getElementById('summary').textContent = `[${frame.style.width} frame] ${inner.getElementById('summary').textContent}`;
+        errorBox.textContent += inner.getElementById('errors').textContent;
+        resolve();
+      }, 50);
+    });
+    document.body.dataset.ready = '1';
+    await new Promise(() => {});
+  }
+  const subject = query.get('subject') || 'numeracy';
+  gallery.dataset.subject = subject;
+
+  if (query.get('dark') === '1') {
+    // Force the dark tokens without relying on prefers-color-scheme (mirrors the dark blocks of theme.css / figures.css).
+    const accents = { numeracy: '#8fb4ff', reading: '#ffa877', language: '#5eead4', writing: '#d8b4fe' };
+    const style = document.createElement('style');
+    style.textContent = `:root{color-scheme:dark;--bg:#0e0f1a;--card:#1a1c2b;--card-raised:#25283a;--ink:#f2f3ff;--ink-soft:#a3a7c4;
+      --hairline:#2e3147;--correct:#4ade80;--wrong:#fb7185;--warn:#fbbf24;--shadow:0 6px 22px rgba(0,0,0,.35);--accent:#a5b4fc}
+      [data-subject]{--accent:${accents[subject] || '#a5b4fc'} !important}
+      .fig{--fig-on-fill:var(--ink);--fig-deep:var(--card)}`;
+    document.head.append(style);
+  }
+
+  const wantTypes = (query.get('type') || '').split(',').filter(Boolean);
+  const only = query.get('only');
+  const wantVariant = query.get('variant');
+  const wantId = query.get('id');
+  const VARIANTS = [
+    ['normal', {}],
+    ['explain', { explain: true }],
+    ['compact', { compact: true }],
+  ].filter(([name]) => !wantVariant || wantVariant === name);
+
+  /** Synthetic figures: every named shape, edge cases and missing optional fields. */
+  const SHAPES = ['circle', 'oval', 'semicircle', 'equilateralTriangle', 'isoscelesTriangle', 'scaleneTriangle', 'rightTriangle',
+    'square', 'rectangle', 'rhombus', 'parallelogram', 'trapezium', 'kite', 'pentagon', 'hexagon', 'heptagon', 'octagon',
+    'star', 'heart', 'arrow', 'cross'];
+  const EXTRAS = [
+    ...SHAPES.map((shape) => ({ type: 'shape2d', shape, focus: 'symmetry' })),
+    ...['isoscelesTriangle', 'square', 'hexagon', 'octagon', 'star', 'arrow', 'cross', 'circle'].map((shape) => ({ type: 'shape2d', shape, focus: 'sides' })),
+    { type: 'shape2d', shape: 'heart', focus: null },
+    { type: 'rectangle', width: 8, height: 5, widthLabel: '8 cm', heightLabel: '5 cm', grid: true },
+    { type: 'rectangle', width: 12, height: 2, widthLabel: '120 mm', heightLabel: '20 mm' },
+    { type: 'rectangle', width: 3, height: 7 },
+    { type: 'polygon', points: [[0, 0], [6, 0], [6, 2], [3, 2], [3, 5], [0, 5]], sideLabels: ['6 m', '2 m', null, '3 m', null, '5 m'], grid: false },
+    { type: 'polygon', points: [[0, 0], [0, 5], [3, 5], [3, 2], [6, 2], [6, 0]], sideLabels: ['5 m', '3 m', '3 m', '3 m', '2 m', '6 m'] },
+    { type: 'polygon', points: [[0, 0], [4, 0], [0, 3]], sideLabels: ['4 cm', '5 cm', '3 cm'] },
+    { type: 'polygon', points: [[0, 0], [5, 0], [5, 1], [3, 1], [3, 3], [2, 3], [2, 1], [0, 1]], grid: true },
+    { type: 'polygon', points: [[0, 0], [4, 0], [2, 3]], grid: true },
+    { type: 'polygon', points: [[1, 0], [5, 0], [6, 2], [3, 4], [0, 2]] },
+    { type: 'angle', degrees: 30, label: '?' },
+    { type: 'angle', degrees: 90 },
+    { type: 'angle', degrees: 160, label: 'x' },
+    { type: 'angle', degrees: 180 },
+    { type: 'angle', degrees: 235, label: '?' },
+    { type: 'angle', degrees: 330 },
+    { type: 'clock', hour: 12, minute: 0 },
+    { type: 'clock', hour: 7, minute: 5 },
+    { type: 'barChart', title: 'A Long Chart Title That Should Wrap Neatly on Small Screens', xLabel: 'Category', yLabel: 'Total (thousands)',
+      categories: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel'], values: [2500, 10000, 7500, 0, 12000, 5000, 9000, 1000], yMax: 12000, yStep: 1000 },
+    { type: 'barChart', title: 'Halves', xLabel: 'Pet', yLabel: 'Votes', categories: ['Cat', 'Dog'], values: [1.5, 3], yMax: 3, yStep: 0.5 },
+    { type: 'lineGraph', title: 'Plant Height', xLabel: 'Week', yLabel: 'Height (cm)',
+      categories: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6', 'Week 7', 'Week 8'], values: [2, 3, 5, 8, 12, 15, 17, 18], yMax: 20, yStep: 5 },
+    { type: 'pictograph', title: 'Stars Earned', symbol: '⭐', keyValue: 2, keyLabel: '= 2 stars',
+      categories: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], values: [17, 4, 1, 9, 16, 0, 6] },
+    { type: 'table', title: 'Wide Table', headers: ['Name', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+      rows: [['Alexandria', '12', '15', '9', '21'], ['Bo', '8', '11', '14', '7'], ['Chi', '1 250', '10 400', '99', '0'], ['Dev', '3', '4', '5', '6'],
+        ['Eli', '3', '4', '5', '6'], ['Fay', '3', '4', '5', '6'], ['Gus', '3', '4', '5', '6'], ['Hal', '3', '4', '5', '6']] },
+    { type: 'table', headers: ['In', 'Out'], rows: [['1', '4']] },
+    { type: 'numberLine', min: 0, max: 100, majorStep: 10 },
+    { type: 'numberLine', min: -5, max: 5, majorStep: 1, minorStep: 0.5, points: [{ value: -5, label: 'Start' }, { value: 5, label: 'Finish' }, { value: 0.5 }] },
+    { type: 'numberLine', min: 0, max: 1, majorStep: 0.25, points: [{ value: 0.5, label: 'B' }, { value: 0.75, label: 'C' }] },
+    { type: 'fraction', style: 'circle', parts: 1, shaded: 1 },
+    { type: 'fraction', style: 'circle', parts: 3, shaded: 2 },
+    { type: 'fraction', style: 'bar', parts: 12, shaded: 5 },
+    { type: 'fraction', style: 'grid', rows: 1, cols: 4, shaded: 1 },
+    { type: 'fraction', style: 'grid', rows: 4, cols: 3, shaded: 0 },
+    { type: 'spinner', sectors: [{ label: 'Win', color: 'purple', size: 1 }, { label: 'Lose', color: 'grey', size: 5 }, { label: 'Spin again', color: 'teal', size: 2 }] },
+    { type: 'spinner', sectors: [{ label: 'A', color: 'orange', size: 1 }] },
+    { type: 'spinner', sectors: Array.from({ length: 12 }, (_, i) => ({ label: String(i + 1), color: ['red', 'yellow', 'green', 'blue'][i % 4], size: 1 })) },
+    { type: 'grid', style: 'map', cols: 12, rows: 8, points: [{ x: 1, y: 1, label: 'Home' }, { x: 12, y: 8, label: 'Lighthouse', emoji: '🗼' }, { x: 6, y: 4, emoji: '🌳' }, { x: 3, y: 6 }] },
+    { type: 'grid', style: 'coordinates', cols: 6, rows: 6, points: [{ x: 6, y: 6, label: 'Treasure', emoji: '💎' }, { x: 0, y: 0, label: 'O' }, { x: 6, y: 2, label: 'Harbour' }],
+      polygons: [{ points: [[1, 4], [3, 4], [2, 5.5]], color: 'red', label: 'T' }, { points: [[1, 2], [3, 2], [2, 0.5]], color: 'purple' }], mirror: { orientation: 'horizontal', at: 3 } },
+    { type: 'grid', style: 'map', cols: 3, rows: 3 },
+    // Missing optional fields must never throw.
+    { type: 'barChart' }, { type: 'lineGraph', categories: ['A', 'B'] }, { type: 'pictograph' }, { type: 'table' }, { type: 'numberLine' },
+    { type: 'fraction' }, { type: 'spinner' }, { type: 'grid' }, { type: 'clock' }, { type: 'angle' }, { type: 'rectangle' },
+    { type: 'polygon' }, { type: 'shape2d' }, { type: 'hologram' },
+  ];
+
+  const found = []; // { id, where, figure, real }
+  const visit = (figure, id, where) => {
+    if (figure && typeof figure === 'object' && TYPES_2D.has(figure.type)) found.push({ id, where, figure, real: true });
+  };
+
+  const files = Array.from({ length: 10 }, (_, i) => `../content/numeracy/numeracy-${String(i + 1).padStart(2, '0')}.json`);
+  let loaded = 0;
+  if (only !== 'extra') {
+    const results = await Promise.all(files.map((url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+    for (const data of results) {
+      if (!data) continue;
+      loaded += 1;
+      for (const q of data.questions || []) {
+        visit(q.figure, q.id, 'figure');
+        visit(q.explainFigure, q.id, 'explainFigure');
+        (q.optionFigures || []).forEach((figure, i) => visit(figure, q.id, `optionFigures[${i}]`));
+      }
+    }
+  }
+  if (only !== 'real') EXTRAS.forEach((figure, i) => found.push({ id: `extra-${i + 1}`, where: 'synthetic', figure, real: false }));
+
+  const groups = new Map();
+  for (const entry of found) {
+    const type = entry.figure.type;
+    if (wantTypes.length && !wantTypes.includes(type)) continue;
+    if (wantId && !entry.id.startsWith(wantId)) continue;
+    if (!groups.has(type)) groups.set(type, []);
+    groups.get(type).push(entry);
+  }
+
+  let drawn = 0, nulls = 0;
+  for (const [type, entries] of groups) {
+    const heading = document.createElement('h2');
+    heading.textContent = `${type} (${entries.length})`;
+    gallery.append(heading);
+    for (const entry of entries) {
+      const item = document.createElement('section');
+      item.className = 'item';
+      const id = document.createElement('p');
+      id.className = 'id';
+      id.textContent = `${entry.id} · ${entry.where} · ${JSON.stringify(entry.figure).slice(0, 150)}`;
+      const row = document.createElement('div');
+      row.className = `variants${VARIANTS.length === 1 ? ' single' : ''}`;
+      for (const [name, opts] of VARIANTS) {
+        const box = document.createElement('div');
+        box.className = `variant ${name}`;
+        const tag = document.createElement('p');
+        tag.className = 'tag';
+        tag.textContent = name;
+        box.append(tag);
+        const el = render2D(entry.figure, opts);
+        if (el) { box.append(el); drawn += 1; } else { box.append('(null)'); nulls += 1; }
+        row.append(box);
+      }
+      item.append(id, row);
+      gallery.append(item);
+    }
+  }
+
+  // Sanity checks on every SVG: has a viewBox, a role and a label, and no NaN/undefined leaked into the markup.
+  for (const svg of gallery.querySelectorAll('svg.fig-svg')) {
+    const markup = svg.outerHTML;
+    if (/NaN|undefined|Infinity/.test(markup)) console.warn(`Bad number in SVG: ${markup.slice(0, 200)}`);
+    if (!svg.getAttribute('viewBox') || svg.getAttribute('role') !== 'img' || !svg.getAttribute('aria-label')) console.warn('SVG missing viewBox/role/aria-label');
+    if (svg.getBoundingClientRect().width > svg.parentElement.parentElement.clientWidth + 0.5) console.warn(`SVG overflows its box: ${svg.getAttribute('aria-label')}`);
+  }
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) console.warn(`Page overflows horizontally: ${document.documentElement.scrollWidth} > ${document.documentElement.clientWidth}`);
+
+  document.getElementById('summary').textContent =
+    `${loaded} content files, ${found.filter((e) => e.real).length} real 2D figures, ${found.filter((e) => !e.real).length} synthetic; `
+    + `${drawn} drawn, ${nulls} null. Types: ${[...groups.keys()].join(', ')}`;
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
