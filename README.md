@@ -3,6 +3,8 @@
 Free practice for the four Year 5 NAPLAN domains – **Numeracy**, **Reading**, **Language Conventions** and
 **Writing** – that runs entirely in the browser.
 
+**Live site: <https://bksourabh.github.io/naplan-prep-year5/>**
+
 * **40 practice tests** – 10 per subject, 660 questions plus 10 writing tasks.
 * **Timed Test mode** – a countdown per test that keeps running if you reload or leave the page, flag-and-return,
   a question navigator, automatic hand-in when time runs out, then a score, stars, a per-skill breakdown and a
