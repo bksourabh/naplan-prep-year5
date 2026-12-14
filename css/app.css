@@ -371,6 +371,28 @@ details.fold.tinted > summary { color: var(--accent); }
 .test-titles { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; }
 .test-titles strong { font-size: 17.5px; }
 .test-titles span { color: var(--ink-soft); font-size: 14px; }
+.test-titles .badge-challenge {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
+  margin: 3px 0 2px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--challenge-ink);
+  font-size: 12px; font-weight: 800; font-style: normal; letter-spacing: 0.01em;
+}
+.test-group { display: flex; flex-direction: column; gap: 12px; }
+.test-group + .test-group { margin-top: 14px; }
+.level-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.level-header h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; }
+.level-header p { color: var(--ink-soft); font-size: 14.5px; }
+.level-count { color: var(--ink-soft); font-size: 14px; font-weight: 800; flex: none; }
+.challenge-note {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--warn-soft);
+  font-size: 15.5px; font-weight: 600;
+}
 .test-score { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
 .test-score strong { font-size: 17px; font-weight: 800; }
 .test-play {

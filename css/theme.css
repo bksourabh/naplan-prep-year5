@@ -15,6 +15,7 @@
   --correct-soft: rgba(22, 163, 74, 0.12);
   --wrong-soft: rgba(225, 29, 72, 0.1);
   --warn-soft: rgba(245, 158, 11, 0.16);
+  --challenge-ink: #92400e;
   --shadow: 0 6px 22px rgba(27, 29, 58, 0.07);
   --shadow-lift: 0 10px 28px rgba(27, 29, 58, 0.13);
 
@@ -48,6 +49,7 @@
     --correct-soft: rgba(74, 222, 128, 0.14);
     --wrong-soft: rgba(251, 113, 133, 0.14);
     --warn-soft: rgba(251, 191, 36, 0.16);
+    --challenge-ink: #fcd34d;
     --shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
     --shadow-lift: 0 10px 28px rgba(0, 0, 0, 0.5);
     --accent: #a5b4fc;

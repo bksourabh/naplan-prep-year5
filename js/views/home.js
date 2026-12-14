@@ -1,6 +1,6 @@
 // Home, subject list, settings and the shared page frame.
 import { percentOf, starsFor, fractionOf } from '../checker.js';
-import { AVATARS, findEntry, loadIndex, MODES, SUBJECT_INFO, SUBJECTS, TIPS } from '../data.js';
+import { AVATARS, findEntry, isChallenge, LEVELS, loadIndex, MODES, perSubjectSummary, SUBJECT_INFO, SUBJECTS, TIPS } from '../data.js';
 import { Session } from '../session.js';
 import { ask, h, icon, openSheet, ring, scoreBar, sectionHeader, stars } from '../ui.js';
 
@@ -30,7 +30,8 @@ export function page(ctx, { active = 'practice', subject = null, narrow = false 
 
 function nextUp(index, store) {
   const tried = store.completedTestIDs();
-  for (let number = 1; number <= 10; number += 1) {
+  const last = Math.max(0, ...SUBJECTS.flatMap((subject) => (index.subjects[subject] ?? []).map((item) => item.number)));
+  for (let number = 1; number <= last; number += 1) {
     for (const subject of SUBJECTS) {
       const entry = (index.subjects[subject] ?? []).find((item) => item.number === number);
       if (entry && !tried.has(entry.id)) return entry;
@@ -88,7 +89,7 @@ export async function homeView(root, ctx) {
       h('h1', { text: `G'day, ${store.greetingName}! 👋` }),
       h('p', { text: 'Year 5 NAPLAN practice' })),
     hero,
-    sectionHeader('Pick a subject', '10 practice tests in each'),
+    sectionHeader('Pick a subject', perSubjectSummary(index)),
     h('div', { class: 'subject-grid' }, cards),
     h('aside', { class: 'card tip' },
       h('span', { class: 'tip-icon', 'aria-hidden': 'true', text: '💡' }),
@@ -124,7 +125,8 @@ export async function subjectView(root, ctx, [subject], query) {
   function drawList() {
     modeButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(Object.keys(MODES)[i] === mode)));
     blurb.textContent = MODES[mode].blurb;
-    list.replaceChildren(...tests.map((entry) => {
+    const done = store.completedTestIDs(subject);
+    const row = (entry) => {
       const best = store.best(entry.id);
       const size = subject === 'writing' ? '1 task' : `${entry.questionCount} questions`;
       const detail = mode === 'test' ? `Test ${entry.number} · ${size} · ${entry.durationMinutes} min` : `Test ${entry.number} · ${size} · no clock`;
@@ -133,14 +135,29 @@ export async function subjectView(root, ctx, [subject], query) {
         : h('span', { class: 'test-number', text: String(entry.number), 'aria-hidden': 'true' });
       return h('button', {
         class: 'card test-row', type: 'button',
-        'aria-label': `${entry.title}, ${entry.subtitle}. ${best ? `Best score ${percentOf(best)} percent` : 'Not tried yet'}`,
+        'aria-label': `${entry.title}, ${entry.subtitle}${isChallenge(entry) ? ', challenge test' : ''}. ${best ? `Best score ${percentOf(best)} percent` : 'Not tried yet'}`,
         onclick: () => openIntro(ctx, entry, subject, mode),
       },
         badge,
-        h('span', { class: 'test-titles' }, h('strong', { text: entry.subtitle || entry.title }), h('span', { text: detail })),
+        h('span', { class: 'test-titles' },
+          h('strong', { text: entry.subtitle || entry.title }),
+          isChallenge(entry) ? h('em', { class: 'badge-challenge' }, h('span', { 'aria-hidden': 'true', text: '🔥' }), 'Challenge') : null,
+          h('span', { text: detail })),
         best
           ? h('span', { class: 'test-score' }, h('strong', { text: `${percentOf(best)}%` }), stars(starsFor(fractionOf(best)), 13))
           : h('span', { class: 'test-play', 'aria-hidden': 'true' }, icon('play', 16)));
+    };
+    list.replaceChildren(...Object.entries(LEVELS).flatMap(([level, info]) => {
+      const group = tests.filter((entry) => (entry.level ?? 'standard') === level);
+      if (!group.length) return [];
+      const tried = group.filter((entry) => done.has(entry.id)).length;
+      return [h('section', { class: 'test-group', dataset: { level } },
+        h('div', { class: 'level-header' },
+          h('div', {},
+            h('h2', {}, level === 'challenge' ? h('span', { 'aria-hidden': 'true', text: '🔥 ' }) : null, info.title),
+            h('p', { text: info.blurb })),
+          h('span', { class: 'level-count', 'aria-label': `${tried} of ${group.length} tried`, text: `${tried}/${group.length}` })),
+        group.map(row))];
     }));
   }
   drawList();
@@ -160,6 +177,12 @@ export async function subjectView(root, ctx, [subject], query) {
 
   const open = tests.find((entry) => entry.id === query.get('open'));
   if (open) openIntro(ctx, open, subject, mode);
+}
+
+function challengeNote(subject) {
+  if (subject === 'writing') return 'Challenge task: the prompt asks for something extra, so read it carefully before you plan.';
+  if (subject === 'reading') return 'Challenge test: longer texts and questions that make you read between the lines.';
+  return 'Challenge test: harder questions with more steps than tests 1 to 10. Take your time and check each step.';
 }
 
 function introPoints(entry, subject, mode) {
@@ -193,6 +216,9 @@ function openIntro(ctx, entry, subject, mode) {
       fact(mode === 'test' ? '⏱️' : '💡', MODES[mode].title, mode === 'test' ? `${entry.durationMinutes} min` : 'No clock'),
       fact('📋', subject === 'writing' ? 'Task' : 'Questions', subject === 'writing' ? '1' : String(entry.questionCount)),
       fact('🏆', 'Best', best ? `${percentOf(best)}%` : '–')),
+    isChallenge(entry)
+      ? h('p', { class: 'challenge-note' }, h('span', { 'aria-hidden': 'true', text: '🔥' }), challengeNote(subject))
+      : null,
     h('ul', { class: 'intro-points' }, introPoints(entry, subject, mode).map((point) => h('li', { text: point }))),
     h('button', {
       class: 'btn btn-primary', type: 'button',

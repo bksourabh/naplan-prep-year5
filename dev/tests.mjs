@@ -28,11 +28,25 @@ const test = (name, fn) => {
   }
 };
 
-test('index lists 10 tests per subject and matches the files', () => {
-  assert.equal(index.totalTests, 40);
+test('index lists 10 practice + 5 challenge tests per subject and matches the files', () => {
+  assert.equal(index.totalTests, 60);
   for (const subject of ['numeracy', 'reading', 'language', 'writing']) {
-    assert.equal(index.subjects[subject].length, 10);
-    assert.equal(readdirSync(join(contentDir, subject)).length, 10);
+    const list = index.subjects[subject];
+    assert.equal(list.length, 15);
+    assert.equal(readdirSync(join(contentDir, subject)).length, 15);
+    assert.deepEqual(list.map((entry) => entry.number), Array.from({ length: 15 }, (_, i) => i + 1));
+    assert.deepEqual(list.map((entry) => entry.level), [...Array(10).fill('standard'), ...Array(5).fill('challenge')]);
+  }
+});
+
+test('challenge tests have no easy questions and are mostly hard', () => {
+  for (const subject of ['numeracy', 'reading', 'language']) {
+    for (const entry of index.subjects[subject].filter((item) => item.level === 'challenge')) {
+      const t = load(entry.id);
+      assert.equal(t.level, 'challenge', entry.id);
+      assert.ok(t.questions.every((q) => q.difficulty >= 2), `${entry.id} has an easy question`);
+      assert.ok(t.questions.filter((q) => q.difficulty === 3).length * 3 >= t.questions.length * 2, `${entry.id} is not mostly hard`);
+    }
   }
 });
 

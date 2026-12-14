@@ -9,6 +9,24 @@ export const SUBJECT_INFO = {
   writing: { title: 'Writing', short: 'Writing', tagline: 'Narrative & persuasive writing', emoji: '✏️', mark: '✎' },
 };
 
+/** Tests 1–10 of a subject are "standard"; the later, harder ones are "challenge". */
+export const LEVELS = {
+  standard: { title: 'Practice tests', blurb: 'Start here. Questions go from easy to hard.' },
+  challenge: { title: 'Challenge tests', blurb: 'Harder, multi-step questions for when the practice tests feel comfortable.' },
+};
+
+export const isChallenge = (entry) => entry?.level === 'challenge';
+
+/** "15 tests in each, including 5 challenge tests" – built from what the index actually lists. */
+export function perSubjectSummary(index) {
+  const lists = SUBJECTS.map((subject) => index.subjects[subject] ?? []);
+  const most = Math.max(0, ...lists.map((list) => list.length));
+  if (!most) return 'No tests installed';
+  const size = lists.every((list) => list.length === most) ? `${most} tests in each` : `Up to ${most} tests in each`;
+  const hard = Math.max(0, ...lists.map((list) => list.filter(isChallenge).length));
+  return hard ? `${size}, including ${hard} challenge tests` : size;
+}
+
 export const MODES = {
   test: {
     title: 'Timed Test',

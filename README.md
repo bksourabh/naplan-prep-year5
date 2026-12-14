@@ -5,7 +5,9 @@ Free practice for the four Year 5 NAPLAN domains – **Numeracy**, **Reading**, 
 
 **Live site: <https://bksourabh.github.io/naplan-prep-year5/>**
 
-* **40 practice tests** – 10 per subject, 660 questions plus 10 writing tasks.
+* **60 practice tests** – 15 per subject, 990 questions plus 15 writing tasks.
+* **Challenge tests** – tests 11–15 of every subject are a harder set: multi-step numeracy, tougher spelling and
+  grammar, longer and denser reading texts, and writing prompts with an extra demand.
 * **Timed Test mode** – a countdown per test that keeps running if you reload or leave the page, flag-and-return,
   a question navigator, automatic hand-in when time runs out, then a score, stars, a per-skill breakdown and a
   review of every question.
